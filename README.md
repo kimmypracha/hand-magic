@@ -1,0 +1,56 @@
+# Hand Magic
+
+Cast movie-style spells with your hands, live in the browser: fire portals, lightning, magic circles,
+a time-rewinding green circle, the Infinity Gauntlet snap and more. Everything is drawn over your
+webcam picture in real time.
+
+Your hands are tracked inside the browser tab. The video is never uploaded anywhere.
+
+## Play
+
+You need [Node 20+](https://nodejs.org).
+
+```bash
+npm install
+npm run dev
+```
+
+Open the address it prints (http://localhost:5173), click **Turn on camera** and allow camera access.
+Press **?** or **Hand signs** for every sign. Works best in Chrome or Safari on a laptop, in good light,
+with both hands in view.
+
+## A few to try
+
+| Do this | You get |
+|---|---|
+| Two fingers up on both hands, keep the left still and swirl the right one | A portal of fire sparks |
+| Wrists together, hands open like a flower, then turn them | The green time circle. Then turn one open hand like a dial to rewind up to 12 seconds |
+| Right hand: index and middle finger tight together, then throw the hand open | Lightning. Open both palms and the bolts join your hands |
+| Hold up a right fist for a second, then snap | Infinity Gauntlet, then you turn to dust |
+| Both palms up, apart | Magic circles that tilt with your hands |
+| One palm above the other, pull apart | Mirror dimension |
+| Left fist | Put the magic away |
+
+The buttons on the left start every effect without hand signs.
+
+## Share it online
+
+`npm run build` makes a static site in `dist/`. It uses relative paths, so it works from any host,
+including GitHub Pages. Camera access needs **https** (or localhost), which GitHub Pages, Netlify and
+Vercel all give you.
+
+## How it works
+
+- [MediaPipe](https://ai.google.dev/edge/mediapipe) (Google) finds 21 points on each hand and cuts
+  you out from the background. Its models download from Google's servers on first use.
+- `src/lib/gestures.ts`, `cast.ts` and `rituals.ts` turn those points into signs and movements.
+- The effects are hand-written: WebGL2 shaders in `src/effects/energyOrb.ts`, and HTML Canvas 2D
+  for the rest of `src/effects/`.
+- React and Vite around it.
+
+```bash
+npm test     # sign and spell logic
+npm run build
+```
+
+Built with Claude Code. A fan project, not affiliated with Marvel or Disney. MIT licensed, see [LICENSE](LICENSE).
