@@ -137,13 +137,51 @@ export const palmCenter = (h: Hand): Pt => {
 
 export type Side = "left" | "right";
 
+const TRACK_MS = 400; // a hand lost for longer than this is placed afresh
+const TRACK_REACH = 3; // hand sizes a hand may move between two frames and still be the same one
+
 /**
- * Which of the user's hands this is. MediaPipe's labels match the user's own hands for the raw
- * camera picture; `swap` is there for cameras that mirror the picture themselves.
+ * Which of the player's hands each one is, from where it is on screen rather than from the tracker's
+ * left/right labels, which are often wrong. The picture is mirrored, so the right hand starts on the
+ * right. After that each hand is followed as it moves, so crossed arms keep their names.
  */
-export function userSide(label: string, swap = false): Side {
-  const right = label === "Right";
-  return right !== swap ? "right" : "left";
+export class HandSides {
+  /** `v`: how fast it was moving, in pixels per millisecond, so hands passing each other are not swapped. */
+  private tracks: { side: Side; at: Pt; v: Pt; size: number; seen: number }[] = [];
+
+  /** `hands`: palm centres and sizes in screen pixels. `width`: the screen width. */
+  update(hands: { at: Pt; size: number }[], width: number, now: number): Side[] {
+    const live = this.tracks.filter((t) => now - t.seen < TRACK_MS);
+    const sides: (Side | null)[] = hands.map(() => null);
+    // Closest pairs first, so two hands near each other are not mixed up.
+    const ahead = (t: (typeof live)[number]) => ({ x: t.at.x + t.v.x * (now - t.seen), y: t.at.y + t.v.y * (now - t.seen) });
+    const pairs = hands.flatMap((h, i) => live.map((t, j) => ({ i, j, d: dist(h.at, ahead(t)) / Math.max(h.size, t.size) })))
+      .filter((p) => p.d < TRACK_REACH).sort((a, b) => a.d - b.d);
+    const usedTrack = new Set<number>();
+    for (const p of pairs) {
+      if (sides[p.i] || usedTrack.has(p.j) || sides.includes(live[p.j].side)) continue;
+      sides[p.i] = live[p.j].side;
+      usedTrack.add(p.j);
+    }
+    // New hands: next to a known one they take the other side; otherwise the side of the screen they are on.
+    const order = hands.map((_, i) => i).sort((a, b) => hands[a].at.x - hands[b].at.x);
+    for (const i of order) {
+      if (sides[i]) continue;
+      const taken = sides.find(Boolean);
+      if (taken) sides[i] = taken === "right" ? "left" : "right";
+      else if (hands.length === 2) sides[i] = i === order[0] ? "left" : "right";
+      else sides[i] = hands[i].at.x > width / 2 ? "right" : "left";
+    }
+    this.tracks = [
+      ...hands.map((h, i) => {
+        const was = live.find((t) => t.side === sides[i]), dt = was ? Math.max(1, now - was.seen) : 1;
+        const v = was ? { x: was.v.x * 0.5 + ((h.at.x - was.at.x) / dt) * 0.5, y: was.v.y * 0.5 + ((h.at.y - was.at.y) / dt) * 0.5 } : { x: 0, y: 0 };
+        return { side: sides[i]!, at: h.at, v, size: h.size, seen: now };
+      }),
+      ...live.filter((t) => !sides.includes(t.side)), // a hand out of sight for a moment keeps its place
+    ];
+    return sides as Side[];
+  }
 }
 
 /** Fires when a closed fist springs open: hold it for `hold` ms, then open within `open` ms. */

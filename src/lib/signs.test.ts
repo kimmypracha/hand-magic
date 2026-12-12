@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { boltPath } from "../effects/lightning";
-import { BurstDetector, handPose, HoldDetector, SteadyPose, TwoHandZoom, userSide, ZOOM_MAX, ZOOM_MIN, type Pose } from "./gestures";
+import { BurstDetector, handPose, HandSides, HoldDetector, SteadyPose, TwoHandZoom, ZOOM_MAX, ZOOM_MIN, type Pose } from "./gestures";
 import { makeHand } from "./testHands";
 
 describe("hand signs", () => {
@@ -28,10 +28,19 @@ describe("hand signs", () => {
     expect(s.update("fist", 380)).toBe("fist");
   });
 
-  it("takes MediaPipe's labels as they are, and can be swapped", () => {
-    expect(userSide("Right")).toBe("right");
-    expect(userSide("Left")).toBe("left");
-    expect(userSide("Right", true)).toBe("left");
+  it("names hands by where they are on screen, and keeps the names when arms cross", () => {
+    const s = new HandSides(), W = 1400, hand = (x: number) => ({ at: { x, y: 500 }, size: 100 });
+    expect(s.update([hand(1000)], W, 0)).toEqual(["right"]); // alone, on the right half
+    expect(new HandSides().update([hand(300)], W, 0)).toEqual(["left"]);
+    expect(s.update([hand(1000), hand(400)], W, 33)).toEqual(["right", "left"]); // the new one takes the other side
+    // The arms cross slowly: each hand is followed, so the right hand ends up on the left.
+    let t = 33;
+    for (let k = 1; k <= 12; k++) s.update(k % 2 ? [hand(1000 - k * 60), hand(400 + k * 60)] : [hand(400 + k * 60), hand(1000 - k * 60)], W, (t += 33));
+    expect(s.update([hand(280), hand(1120)], W, (t += 33))).toEqual(["right", "left"]);
+    // Both gone for a while: placed afresh by position.
+    expect(s.update([hand(280), hand(1120)], W, t + 2000)).toEqual(["left", "right"]);
+    // Two new hands in the same frame: the one on the right is the right hand, whatever the order.
+    expect(new HandSides().update([hand(900), hand(500)], W, 0)).toEqual(["right", "left"]);
   });
 
   it("fires once per hold", () => {

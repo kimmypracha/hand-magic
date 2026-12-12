@@ -2,7 +2,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { ScreenHand } from "../components/HandLayer";
 import { POSES } from "./cheatSheet";
-import { BurstDetector, handPose, HoldDetector, SteadyPose, userSide, type Pose, type Side } from "./gestures";
+import { BurstDetector, HandSides, handPose, handScale, HoldDetector, palmCenter, SteadyPose, type Pose, type Side } from "./gestures";
 
 // A new name, because the old default was the wrong way round and some players swapped to fix it.
 const SWAP_KEY = "magic.handsSwapped";
@@ -26,8 +26,6 @@ export type Magic = {
   setOn: (on: boolean) => void;
   swap: boolean;
   setSwap: (swap: boolean) => void;
-  /** Which of the user's hands this is. */
-  sideOf: (h: ScreenHand) => Side;
   /** What the camera sees, e.g. "Right hand: open palm", so signs are easy to learn. */
   seen: string;
   /** Call every frame. `busy`: an open palm does not start magic. */
@@ -46,6 +44,7 @@ export function useMagic(): Magic {
   const thumb = useRef(new HoldDetector(550));
   const steady = useRef({ left: new SteadyPose(), right: new SteadyPose() });
   const burst = useRef(new BurstDetector());
+  const placer = useRef(new HandSides());
 
   const setOn = useCallback((v: boolean) => { onRef.current = v; setOnState(v); }, []);
   const setSwap = useCallback((v: boolean) => {
@@ -53,13 +52,12 @@ export function useMagic(): Magic {
     setSwapState(v);
     localStorage.setItem(SWAP_KEY, v ? "1" : "0");
   }, []);
-  const sideOf = useCallback((h: ScreenHand) => userSide(h.side, swapRef.current), []);
 
   const update = useCallback((hands: ScreenHand[], busy = false) => {
     const now = performance.now();
-    const sides = hands.map(sideOf);
-    // Now and then the tracker gives both hands the same name.
-    if (sides[0] === sides[1] && sides[0]) sides[1] = sides[0] === "right" ? "left" : "right";
+    // Placed by where they are on screen; the tracker's own left and right labels are not reliable.
+    const placed = placer.current.update(hands.map((h) => ({ at: palmCenter(h.pts), size: handScale(h.pts) })), window.innerWidth, now);
+    const sides: Side[] = swapRef.current ? placed.map((s) => (s === "right" ? "left" : "right")) : placed;
     const signs = hands.map((h, i) => ({ side: sides[i], pose: steady.current[sides[i]].update(handPose(h.shape, h.pts), now) }));
     for (const side of ["left", "right"] as const) if (!sides.includes(side)) steady.current[side].update(null, now);
     if (start.current.update(!busy && signs.some((s) => s.side === "right" && s.pose === "open"), now)) setOn(true);
@@ -71,7 +69,7 @@ export function useMagic(): Magic {
     const burstNow = burst.current.update(signs.find((s) => s.side === "right")?.pose ?? null, now);
     const isOn = onRef.current;
     return { on: isOn, stopped, poses: signs.map((s) => s.pose), sides, thumbsUp, burst: burstNow };
-  }, [setOn, sideOf]);
+  }, [setOn]);
 
-  return { on, setOn, swap, setSwap, sideOf, seen, update };
+  return { on, setOn, swap, setSwap, seen, update };
 }
