@@ -37,9 +37,9 @@ export function HandLayer({ latest, video, videoOpacity = 0.5, skeleton = true, 
 
     const draw = () => {
       raf = requestAnimationFrame(draw); // first, so an error in one frame cannot stop the rest
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2); // phones go up to 3, which costs a lot for little
       const w = c.clientWidth, h = c.clientHeight;
-      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 

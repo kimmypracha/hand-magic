@@ -3,8 +3,9 @@
 // rest for a moment before the next sign counts.
 import { dist, handScale, palmCenter, pinchRatio, straightness, type Hand, type Pose, type Pt, type Side } from "./gestures";
 import { SlingRing, TimeDial, TimeSeal, twoFingers, wristsJoined } from "./rituals";
+import { RingsSuitUp } from "./shangChi";
 
-export type CastName = "circle" | "lightning" | "orb" | "portal" | "mirror" | "web" | "chaos" | "shield" | "clones" | "pulse" | "gauntlet" | "snap" | "blast" | "time";
+export type CastName = "circle" | "lightning" | "orb" | "portal" | "mirror" | "web" | "chaos" | "shield" | "clones" | "pulse" | "gauntlet" | "snap" | "blast" | "time" | "rings";
 export type Cast = { spell: CastName; at: Pt; hand: Hand; radius?: number };
 export type SignHand = { pts: Hand; shape: Hand; pose: Pose; side: Side };
 
@@ -50,17 +51,19 @@ export class CastDetector {
   readonly sling = new SlingRing();
   /** Wrists together: the green circle in the making. */
   readonly seal = new TimeSeal();
+  /** Fists together, then pulled apart: Shang-Chi's rings in the making. */
+  readonly suitUp = new RingsSuitUp();
   /** While time is in your hand: how far back it goes, and where the circle is. */
   time: TimeDial | null = null;
 
   /** No sign is being made and nothing has just happened, so a plain movement may count. */
-  idle(now: number) { return (!this.focus || this.focus.sign === "gauntlet") && !this.armed && !this.sling.ready && !this.seal.active && now >= this.restUntil; }
+  idle(now: number) { return (!this.focus || this.focus.sign === "gauntlet") && !this.armed && !this.sling.ready && !this.seal.active && !this.suitUp.active && now >= this.restUntil; }
 
   /**
    * `only`: the magic that is playing. Nothing but that one can go on casting; null allows nothing.
    * Leave it out when the stage is free.
    */
-  update(hands: SignHand[], now: number, only?: Sign | "blast" | "time" | null): Cast | null {
+  update(hands: SignHand[], now: number, only?: Sign | "blast" | "time" | "rings" | null): Cast | null {
     this.charge = null;
     if (only !== "time") this.time = null;
     if (only !== undefined) {
@@ -69,8 +72,10 @@ export class CastDetector {
       if (only !== "snap") this.armed = null;
       this.sling.reset();
       this.seal.reset();
+      this.suitUp.reset();
       this.prayerSince = null;
       this.lastNear = -Infinity;
+      if (only === "rings") { this.focus = null; return null; } // the rings have their own moves
       if (only === "blast") return this.push(hands, now);
       this.palms = {};
       if (only === "time") {
@@ -108,6 +113,15 @@ export class CastDetector {
       const hand = (hands.find((h) => h.side === "right") ?? hands[0]).pts;
       return { spell: "time", at: forming.at, hand };
     }
+    const suited = this.suitUp.update(hands, now), { forming: rings } = this.suitUp;
+    if (suited || this.suitUp.active) {
+      this.quiet();
+      if (rings) this.charge = { progress: rings.progress, at: rings.at, label: "Pull your fists apart", above: 140 };
+      if (!suited) return "busy";
+      this.rest(now);
+      this.charge = null;
+      return { spell: "rings", at: rings?.at ?? palmCenter(hands[0].pts), hand: (hands.find((h) => h.side === "right") ?? hands[0]).pts };
+    }
     const opened = this.sling.update(hands, now), { trace } = this.sling;
     if (!this.sling.ready) return null;
     this.quiet();
@@ -134,7 +148,7 @@ export class CastDetector {
   }
 
   /** What the hands are showing. Signs for two hands come first, and two different signs mean nothing. */
-  private read(hands: SignHand[], now: number, only?: Sign | "blast" | "time" | null): { sign: Sign; hand: SignHand; at: Pt } | null {
+  private read(hands: SignHand[], now: number, only?: Sign | "blast" | "time" | "rings" | null): { sign: Sign; hand: SignHand; at: Pt } | null {
     if (only === "snap") {
       const h = hands.find(aboutToSnap);
       return h ? { sign: "snap", hand: h, at: h.pts[12] } : null;

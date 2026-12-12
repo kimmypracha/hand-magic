@@ -2,10 +2,17 @@ import { useState, type ReactNode } from "react";
 
 const KEY = "magic.menuHidden";
 
-/** The menu on the left of the screen. It can be hidden, and stays hidden until it is asked for again. */
+/** Phones: the menu would cover the whole camera picture. */
+export const smallScreen = () => matchMedia("(max-width: 700px), (max-height: 500px)").matches;
+
+/**
+ * The menu on the left of the screen (a sheet at the bottom on phones). It can be hidden, and stays
+ * hidden until it is asked for again. On phones it starts hidden.
+ */
 export function ToolsPanel({ title, children }: { title: ReactNode; children: ReactNode }) {
-  const [hidden, setHiddenState] = useState(() => localStorage.getItem(KEY) === "1");
-  const setHidden = (v: boolean) => { setHiddenState(v); localStorage.setItem(KEY, v ? "1" : "0"); };
+  const [hidden, setHiddenState] = useState(() => smallScreen() || localStorage.getItem(KEY) === "1");
+  // A phone's choice is not remembered, so the desktop keeps its own.
+  const setHidden = (v: boolean) => { setHiddenState(v); if (!smallScreen()) localStorage.setItem(KEY, v ? "1" : "0"); };
   if (hidden) {
     return <div className="hud tools-hidden"><button className="btn" aria-expanded={false} onClick={() => setHidden(false)}>Show menu</button></div>;
   }

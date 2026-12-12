@@ -55,6 +55,17 @@ export const CHEAT_SHEET: Section[] = [
     ],
   },
   {
+    title: "Shang-Chi: Ten Rings",
+    note: "Put the rings on first. While they are on, other magic waits, and a left fist does not take them off.",
+    entries: [
+      { icon: "✊✊↔", sign: "Fists together, then pull them apart", does: "Five rings slide onto each forearm" },
+      { icon: "👊💨", sign: "Punch, across the screen or at the camera", does: "Throw a ring. It flies, stops and hangs in the air" },
+      sign("open", "Call that arm's rings back", "Open the hand"),
+      { icon: "✊◯", sign: "Circle a fist", does: "The rings whirl round it" },
+      { icon: "🤜🖐", sign: "Fist pressed into the other palm", does: "The kung fu salute: take the rings off" },
+    ],
+  },
+  {
     title: "Play with it",
     entries: [
       { icon: "🤏🤏", sign: "Pinch with both hands", does: "Stretch a string of light. Pull to grow the effect, push to shrink it" },

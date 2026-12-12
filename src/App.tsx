@@ -27,7 +27,7 @@ export default function App() {
       <header className="hud statusbar">
         <span className="brand">HAND MAGIC</span>
         <div className="right">
-          {started && <span className="muted-text">Camera: {camera}</span>}
+          {started && <span className={`muted-text camera-${tracking.status}`}>Camera: {camera}</span>}
           <button className={`btn ${help ? "on" : ""}`} aria-expanded={help} onClick={() => setHelp((h) => !h)}>Hand signs</button>
         </div>
       </header>
@@ -39,7 +39,7 @@ export default function App() {
             Portals, lightning, magic circles, the time stone and more, drawn live over your camera.
             Your hands are tracked in this browser tab: the video never leaves your computer.
           </p>
-          <p className="muted-text">Works best in Chrome or Safari on a laptop, with good light and both hands in view.</p>
+          <p className="muted-text">Works best in Chrome or Safari, with good light and both hands in view. On a phone, prop it up an arm's length away.</p>
           <div className="row">
             <button className="btn primary" onClick={() => setStarted(true)}>Turn on camera</button>
             <button className="btn" onClick={() => setHelp(true)}>See the hand signs</button>

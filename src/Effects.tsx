@@ -6,11 +6,12 @@ import { ZoomControls } from "./components/ZoomControls";
 import { EnergyOrb, ORB_COLORS, type OrbColor } from "./effects/energyOrb";
 import { conducts, SpellCanvas, type Spell } from "./effects/spells";
 import { TimeBuffer } from "./effects/timeBuffer";
-import { CastDetector } from "./lib/cast";
+import { CastDetector, type SignHand } from "./lib/cast";
 import { PersonCutter } from "./lib/person";
 import { dist, fingertipCenter, handPose, handScale, palmCenter, toScreen, TwoHandZoom, type Hand, type Pt } from "./lib/gestures";
 import type { HandsFrame } from "./lib/hands";
 import { useMagic } from "./lib/magic";
+import { TenRings } from "./lib/shangChi";
 import { Stage, type Show } from "./lib/stage";
 
 type Props = {
@@ -44,8 +45,13 @@ const COLORS = Object.keys(ORB_COLORS) as OrbColor[];
 type Action = "web" | "gauntlet" | "snap" | "portal" | "mirror" | "time" | "pulse" | "clones";
 const ACTIONS: [Action, string][] = [["portal", "Portal"], ["web", "Web"], ["gauntlet", "Infinity Gauntlet"], ["snap", "Snap"], ["mirror", "Mirror dimension"], ["time", "Rewind"], ["pulse", "Vibranium pulse"], ["clones", "Illusions"]];
 
-const NAMES = { ...Object.fromEntries([...SPELLS, ...ACTIONS]), wave: "Shockwave" } as Record<Show, string>;
-const HINTS: Partial<Record<Show, string>> = { gauntlet: "Now snap your fingers", time: "Turn one open hand to rewind · Left fist to end" };
+const HEROES: [Show, string][] = [["rings", "Shang-Chi: Ten Rings"]];
+
+const NAMES = { ...Object.fromEntries([...SPELLS, ...ACTIONS, ...HEROES]), rings: "Ten Rings", wave: "Shockwave" } as Record<Show, string>;
+const HINTS: Partial<Record<Show, string>> = {
+  gauntlet: "Now snap your fingers", time: "Turn one open hand to rewind · Left fist to end",
+  rings: "Punch to throw · Open hand calls them back · Circle a fist · Fist to palm to take them off",
+};
 const REWIND_MS = 6000; // there and back, from the button
 const BLAST_STAY_MS = 5000; // the repulsor powers down this long after a push
 const isSpell = (name: Show | null): name is Spell => SPELLS.some(([id]) => id === name);
@@ -73,6 +79,8 @@ export function Effects({ latest, video }: Props) {
   const caster = useRef(new CastDetector());
   const person = useRef<PersonCutter | null>(null);
   const past = useRef(new TimeBuffer());
+  const tenRings = useRef(new TenRings());
+  const lastFrame = useRef(performance.now());
   /** Decides what may play: one magic at a time. */
   const stage = useRef(new Stage());
   /** The magic on the stage, for the panel. */
@@ -143,6 +151,7 @@ export function Effects({ latest, video }: Props) {
       const size = f.height * 0.27;
       s.openPortal(from.at ?? { x: f.width / 2, y: f.height * 0.45 }, from.radius ?? size, from.way);
     } else if (show === "time" && !from.hand) rewindAt.current = now;
+    else if (show === "rings") tenRings.current.reset();
     announce(NAMES[show]);
   };
 
@@ -156,15 +165,19 @@ export function Effects({ latest, video }: Props) {
     const { hands, cover, width, height } = info;
     frame.current = info;
     const now = performance.now(), st = stage.current, c = caster.current;
+    const dt = Math.min(0.1, (now - lastFrame.current) / 1000);
+    lastFrame.current = now;
     const { poses, sides, thumbsUp, burst, stopped } = magic.update(hands, true);
-    if (stopped) putAway();
+    // Shang-Chi fights with his fists, so a left fist does not take the rings off: the salute does.
+    if (stopped && !st.playing("rings", now)) putAway();
     const zooming = updateZoom(hands);
     const rightHand = sides.indexOf("right");
 
     // While a magic plays, the hands can only go on with that one.
     const going = (show: Show) => st.playing(show, now);
-    const only = st.free(now) ? undefined : going("web") ? "web" : going("repulsor") ? "blast" : going("gauntlet") ? "snap" : going("time") ? "time" : null;
-    const cast = zooming ? null : c.update(hands.map((h, i) => ({ pts: h.pts, shape: h.shape, pose: poses[i], side: sides[i] })), now, only);
+    const only = st.free(now) ? undefined : going("web") ? "web" : going("repulsor") ? "blast" : going("gauntlet") ? "snap" : going("time") ? "time" : going("rings") ? "rings" : null;
+    const signHands: SignHand[] = hands.map((h, i) => ({ pts: h.pts, shape: h.shape, pose: poses[i], side: sides[i] }));
+    const cast = zooming ? null : c.update(signHands, now, only);
     // A small swirl still opens a portal you could walk through.
     const swirl = c.sling.trace && { ...c.sling.trace, radius: Math.min(height * 0.42, Math.max(height * 0.24, c.sling.trace.radius * 1.15)) };
     if (cast) {
@@ -180,11 +193,13 @@ export function Effects({ latest, video }: Props) {
     } else if (burst && only === undefined && c.idle(now) && rightHand >= 0) start("wave", { hand: hands[rightHand].pts });
     // From the button, without a hand to lead it, time goes there and back once.
     if (going("time") && !c.time && now - rewindAt.current > REWIND_MS) st.finish(now);
+    const rings = tenRings.current, ringsOn = going("rings");
+    if (ringsOn && rings.update(signHands, width, height, now, dt)) putAway();
     st.update(now, hands.length);
     if (st.show !== playing) setPlaying(st.show);
 
     const live = st.show && !st.leaving(now) && isSpell(st.show) ? st.show : null;
-    const spellColor = colors[live ?? spell];
+    const spellColor: OrbColor = st.show === "rings" ? "azure" : colors[live ?? spell];
     if (thumbsUp && live) setColor(COLORS[(COLORS.indexOf(color) + 1) % COLORS.length]);
 
     const all = hands.map((h, i) => ({ pts: h.pts, pose: poses[i] }));
@@ -215,7 +230,11 @@ export function Effects({ latest, video }: Props) {
       pointing: st.free(now) ? all : [],
       swirl: zooming ? null : swirl,
       string: zooming && live ? [hands[0].pinchAt, hands[1].pinchAt] : null,
-      charge: zooming ? null : c.charge,
+      charge: zooming ? null : c.charge ?? (ringsOn && rings.saluteAt && rings.salute > 0.15 ? { progress: rings.salute, at: rings.saluteAt, label: "Take off the rings" } : null),
+      rings: st.show === "rings" || c.suitUp.forming ? {
+        rings: st.show === "rings" ? rings : null, forming: c.suitUp.forming, strength: st.strength("rings", now),
+        hands: { left: hands[sides.indexOf("left")]?.pts, right: hands[sides.indexOf("right")]?.pts },
+      } : null,
     });
     // The portal keeps its own time.
     const hole = spells.current?.hole ?? null;
@@ -274,9 +293,9 @@ export function Effects({ latest, video }: Props) {
       <div style={{ opacity: 0 }}><HandLayer latest={latest} video={video} videoOpacity={0} skeleton={false} onFrame={onFrame} /></div>
       <div className="shout" aria-live="polite">{shout.text && <span key={shout.id}>{shout.text}</span>}</div>
       {playing && <div className="now-playing"><b>{NAMES[playing]}</b> · {HINTS[playing] ?? "Left fist to put it away"}</div>}
-      <ToolsPanel title="EFFECTS · PRESS ? FOR ALL HAND SIGNS">
-        <p className="muted-text">
-          Hold a sign until its ring fills. For a portal, hold up two fingers on both hands and swirl the right one. To rewind, join your wrists and turn your hands, then use one hand. 🤘 for webs, 🤘🤘 for chaos magic. Hold up a right fist for the Infinity Gauntlet, then snap your fingers. One magic plays at a time: put it away before the next.
+      <ToolsPanel title={<>EFFECTS<span className="keys"> · PRESS ? FOR ALL HAND SIGNS</span></>}>
+        <p className="muted-text how-to">
+          Hold a sign until its ring fills. For a portal, hold up two fingers on both hands and swirl the right one. To rewind, join your wrists and turn your hands, then use one hand. 🤘 for webs, 🤘🤘 for chaos magic. Hold up a right fist for the Infinity Gauntlet, then snap your fingers. For Shang-Chi's Ten Rings, hold your fists together, then pull them apart. One magic plays at a time: put it away before the next.
         </p>
         <div className="row" role="group" aria-label="Spell">
           {SPELLS.map(([id, label]) => (
@@ -285,6 +304,9 @@ export function Effects({ latest, video }: Props) {
         </div>
         <div className="row" role="group" aria-label="Powers">
           {ACTIONS.map(([id, label]) => <button key={id} className={`btn ${playing === id ? "on" : ""}`} aria-pressed={playing === id} onClick={() => start(id)}>{label}</button>)}
+        </div>
+        <div className="row" role="group" aria-label="Heroes">
+          {HEROES.map(([id, label]) => <button key={id} className={`btn ${playing === id ? "on" : ""}`} aria-pressed={playing === id} onClick={() => start(id)}>{label}</button>)}
         </div>
         <div className="row">
           <button className="btn primary" disabled={!playing} onClick={putAway}>Put away</button>

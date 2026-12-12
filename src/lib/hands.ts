@@ -57,7 +57,7 @@ export function useHandTracking(enabled: boolean) {
     (async () => {
       setStatus("starting");
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
         v.srcObject = stream;
         await v.play();
         const marker = await getLandmarker();

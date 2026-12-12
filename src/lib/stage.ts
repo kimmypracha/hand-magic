@@ -1,6 +1,6 @@
 // The stage: only one magic can be on it. Nothing else can start, or be drawn, until it has left.
 export type Show = "orb" | "circle" | "lightning" | "chaos" | "repulsor" | "shield"
-  | "web" | "gauntlet" | "snap" | "portal" | "mirror" | "time" | "pulse" | "clones" | "wave";
+  | "web" | "gauntlet" | "snap" | "portal" | "mirror" | "time" | "pulse" | "clones" | "wave" | "rings";
 
 /** How long each magic lasts, and how long it takes to appear and to leave. Infinity: until it is put away. */
 export const TIMES: Record<Show, { total: number; rise: number; fall: number }> = {
@@ -9,6 +9,7 @@ export const TIMES: Record<Show, { total: number; rise: number; fall: number }> 
   gauntlet: { total: Infinity, rise: 1, fall: 600 }, web: { total: 4000, rise: 1, fall: 500 }, snap: { total: 8700, rise: 4200, fall: 2000 }, portal: { total: 12000, rise: 1, fall: 700 },
   mirror: { total: 9500, rise: 900, fall: 1900 }, time: { total: Infinity, rise: 450, fall: 500 }, pulse: { total: 1400, rise: 1, fall: 300 },
   clones: { total: 7000, rise: 700, fall: 900 }, wave: { total: 900, rise: 1, fall: 200 },
+  rings: { total: Infinity, rise: 400, fall: 700 },
 };
 const GAP_MS = 500; // an empty stage between two magics
 const HANDS_GONE_MS = 2500; // lowering your hands puts a lasting magic away

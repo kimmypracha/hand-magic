@@ -18,8 +18,8 @@ npm run dev
 ```
 
 Open the address it prints (http://localhost:5173), click **Turn on camera** and allow camera access.
-Press **?** or **Hand signs** for every sign. Works best in Chrome or Safari on a laptop, in good light,
-with both hands in view.
+Press **?** or **Hand signs** for every sign. Works best in Chrome or Safari, in good light, with both hands in view. On a phone, prop it up
+an arm's length away; the menu opens from **Show menu** at the bottom.
 
 ## A few to try
 
@@ -32,6 +32,10 @@ with both hands in view.
 | Both palms up, apart | Magic circles that tilt with your hands |
 | One palm above the other, pull apart | Mirror dimension |
 | Left fist | Put the magic away |
+
+**Shang-Chi's Ten Rings:** hold your fists together, then pull them apart, and five rings slide onto each
+forearm. Punch (across the screen or at the camera) to throw one, open that hand to call them back,
+circle a fist to whirl them round it. A fist pressed into the other palm takes them off.
 
 The buttons on the left start every effect without hand signs.
 

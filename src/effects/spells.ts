@@ -8,6 +8,7 @@ import { Lightning } from "./lightning";
 import { Gauntlet } from "./gauntlet";
 import { Mandala, palmTilt, RimFire, type Tilt } from "./mandala";
 import { FirePortal } from "./portal";
+import { TenRingsArt, type RingsFrame } from "./tenRings";
 
 export type Spell = "orb" | "circle" | "lightning" | "chaos" | "repulsor" | "shield";
 export type SpellHand = { pts: Pt[]; pose: Pose };
@@ -42,6 +43,7 @@ export class SpellCanvas {
   readonly heroes: Heroes;
   readonly portal: FirePortal;
   readonly gauntlet: Gauntlet;
+  readonly rings: TenRingsArt;
   /** The opening of the portal, for the shader to fill. */
   hole: ReturnType<FirePortal["draw"]> = null;
 
@@ -51,6 +53,7 @@ export class SpellCanvas {
     this.heroes = new Heroes(this, this.ctx, this.calm);
     this.portal = new FirePortal(this.ctx, this.calm);
     this.gauntlet = new Gauntlet(this.ctx, this.calm);
+    this.rings = new TenRingsArt(this, this.ctx, this.calm);
     setTimeout(() => this.mandala.prepare("255,107,20"), 600); // the usual colour, ember
   }
 
@@ -93,6 +96,8 @@ export class SpellCanvas {
     /** The hand that carries the shield. */
     holder: SpellHand | null;
     time: TimeCircle | null;
+    /** Shang-Chi's rings, while they are on or being put on. */
+    rings: RingsFrame | null;
   }) {
     const { width: w, height: h, spell, hands, zoom, color } = f;
     const now = performance.now();
@@ -116,6 +121,7 @@ export class SpellCanvas {
     this.hole = this.portal.draw(f.swirl, zoom, now, dt);
     this.airDrawing(f.pointing, now);
     this.gauntlet.draw(f.gauntlet.hand, f.gauntlet.on, f.gauntlet.surge, now, dt);
+    if (f.rings) this.rings.draw(f.rings, now);
     this.heroes.draw({ width: w, height: h, spell, hands, holder: f.holder, time: f.time, zoom, now, dt });
     if (f.string) this.string(f.string, now);
     if (f.charge) this.charging(f.charge, now);
