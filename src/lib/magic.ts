@@ -4,7 +4,8 @@ import type { ScreenHand } from "../components/HandLayer";
 import { POSES } from "./cheatSheet";
 import { BurstDetector, handPose, HoldDetector, SteadyPose, userSide, type Pose, type Side } from "./gestures";
 
-const SWAP_KEY = "magic.swapHands";
+// A new name, because the old default was the wrong way round and some players swapped to fix it.
+const SWAP_KEY = "magic.handsSwapped";
 
 export type MagicFrame = {
   on: boolean;

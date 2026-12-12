@@ -54,6 +54,8 @@ export class PersonCutter {
   /** Red, green and blue are the room behind the person; alpha is where the person is now. */
   readonly data = new Uint8Array(CUT_W * CUT_H * 4);
   ready = false;
+  /** A person was found in the latest picture. */
+  seesPerson = false;
 
   constructor() {
     this.canvas.width = CUT_W;
@@ -121,7 +123,10 @@ export class PersonCutter {
   /** Keep up with the person while the effect runs. */
   follow(v: HTMLVideoElement | null, now: number) {
     const mask = v && this.mask(v, now);
-    if (mask) for (let i = 0; i < mask.length; i++) this.data[i * 4 + 3] = mask[i] * 255;
+    if (!mask) return;
+    let found = 0;
+    for (let i = 0; i < mask.length; i++) { this.data[i * 4 + 3] = mask[i] * 255; if (mask[i] > 0.5) found++; }
+    this.seesPerson = found > mask.length * 0.01;
   }
 
   close() { this.closed = true; this.segmenter?.close(); this.segmenter = null; }

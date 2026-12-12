@@ -18,7 +18,7 @@ in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 uRes,uP,uOff,uDisp;uniform float uT,uPow,uChg,uVid,uZoom,uLit,uDust,uMir,uClo,uTime,uCut,uOpen,uShat;uniform vec4 uHand[2],uArm[2];uniform vec3 uHole;uniform sampler2D uPer;uniform vec3 uCol;uniform sampler2D uTex;
+uniform vec2 uRes,uP,uOff,uDisp;uniform float uT,uPow,uChg,uVid,uZoom,uLit,uDust,uMir,uClo,uTime,uCut,uOpen,uShat;uniform float uVoid;uniform vec4 uHand[2],uArm[2],uReach[2],uWave;uniform vec3 uHole;uniform sampler2D uPer;uniform vec3 uCol;uniform sampler2D uTex;
 out vec4 o;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -48,6 +48,37 @@ vec3 dusted(vec2 s){
    float was=leaving(from), off=abs(was-d*.9);
    if(off<.055&&k>.80+.05*float(j)-.04*fi)room=mix(room,cam(from)*1.5*vec3(1.1,.92,.75)+vec3(.05,.03,.015),person(from)*(1.-float(j)*.2));}}
  return room+vec3(1.,.45,.12)*me*exp(-abs(g)*60.)*.22*step(.55,grain)*smoothstep(0.,.04,uDust);}
+// The Void: darkness pours out of the person and swallows the room. Open hands push it further,
+// a wave rolls out from a sweeping hand, and the person becomes a black shape with a cold rim.
+float mipMask(vec2 s,float lod){return textureLod(uPer,spot(s),lod).a;}
+vec3 voided(vec2 s,vec3 room,float t){
+ vec2 u=s/uRes.y;
+ // Near the person: the cut-out blurred more and more. Without one, a shape in the middle stands in.
+ float near,me;
+ if(uCut>.5){near=mipMask(s,2.)*.45+mipMask(s,3.5)*.45+mipMask(s,5.)*.55;me=person(s);}
+ else{vec2 c=(s-vec2(.5*uRes.x,.95*uRes.y))/uRes.y;near=exp(-dot(c*vec2(1.6,1.),c*vec2(1.6,1.))*3.);me=smoothstep(.62,.7,near);}
+ vec2 w=vec2(fbm(u*2.2+vec2(0.,t*.12)),fbm(u*2.2+vec2(4.1,-t*.1)));
+ float smoke=fbm(u*3.+w*2.2-vec2(0.,t*.18));
+ // Thickest round the person, thinning out to wisps and pockets of light at the edges of the room.
+ float k=near*1.3+(smoke-.5)*.7+uVoid*.4-.75;
+ for(int i=0;i<2;i++){float r=length(s-uReach[i].xy)/max(uReach[i].z,1.);
+  k+=uReach[i].w*uVoid*(exp(-r*.3)*.8+exp(-r*.1)*.12);}
+ if(uWave.w>.001){vec2 wc=uWave.xy;float r=length(s-wc)/uRes.y,R=uWave.z/uRes.y;
+  float band=exp(-pow((r-R)/(.07+.1*smoke),2.));
+  k+=uWave.w*(band*1.3+step(r,R)*.45);}
+ float ink=smoothstep(-.03,.05,k);
+ // Outside, the room stands out a little more, so the black creeping over it can be seen.
+ room*=1.+.45*uVoid*(1.-ink);
+ // Inside: black like spilled ink, with slow smoke only a shade lighter.
+ vec3 deep=vec3(.004,.003,.01)+vec3(.03,.035,.075)*pow(smoke,3.)*1.4*smoothstep(.1,.6,k);
+ room=mix(room,deep,ink);
+ // Wisps break off the edge and drift.
+ float wisp=exp(-abs(k-.02)*22.)*smoothstep(.45,.75,fbm(u*7.-t*.3));
+ room*=1.-wisp*.6*uVoid;
+ // The person: a black shape, its outline catching cold light.
+ float rim=uCut>.5?clamp(abs(mipMask(s,1.)-mipMask(s,0.))*5.+me*(1.-me)*3.,0.,1.):0.;
+ room=mix(room,vec3(.004,.004,.01)+room*.05,me*uVoid*.92)+vec3(.55,.68,1.)*rim*uVoid*.55;
+ return room;}
 // Through the portal: snowy mountains under the stars.
 vec3 elsewhere(vec2 p,float t){
  float y=p.y, x=p.x*1.1+sin(t*.05)*.2;
@@ -147,6 +178,7 @@ void main(){
   vec3 room=uDust>.001?dusted(s):cam(s);
   if(uShat>.001)room=shattered(s,room,t);
   else if(uMir>.001)room=mix(room,mirrored(s,t),uMir);
+  if(uVoid>.001)room=voided(s,room,t);
   if(uClo>.001){
    // Copies step out to both sides, shimmering like a bad signal.
    for(int i=0;i<4;i++){float fi=float(i),side=mod(fi,2.)<.5?-1.:1.,far=1.+floor(fi*.5);
@@ -217,7 +249,9 @@ export class EnergyOrb {
   private chargeTarget = 0;
   private zoom = 1;
   private zoomTarget = 1;
-  private room = { dust: 0, mirror: 0, shatter: 0, clones: 0, time: 0 };
+  private room = { dust: 0, mirror: 0, shatter: 0, clones: 0, time: 0, void: 0 };
+  private reach: { at: Pt; size: number; strength: number }[] = [];
+  private wave: { at: Pt; radius: number; strength: number } | null = null;
   /** Chaos magic on each hand. `slow` follows the hand with a delay, so smoke trails behind it. */
   private chaos = [0, 1].map(() => ({ x: 0, y: 0, slow: { x: 0, y: 0 }, size: 80, arm: { x: 0, y: 1 }, grow: 0, on: false }));
   private hole: { x: number; y: number; r: number; open: number } | null = null;
@@ -243,7 +277,7 @@ export class EnergyOrb {
     const loc = gl.getAttribLocation(prog, "a");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    for (const k of ["uRes", "uP", "uOff", "uDisp", "uT", "uPow", "uChg", "uVid", "uZoom", "uLit", "uCol", "uTex", "uDust", "uMir", "uClo", "uTime", "uCut", "uOpen", "uHole", "uPer", "uShat", "uHand", "uArm"]) {
+    for (const k of ["uRes", "uP", "uOff", "uDisp", "uT", "uPow", "uChg", "uVid", "uZoom", "uLit", "uCol", "uTex", "uDust", "uMir", "uClo", "uTime", "uCut", "uOpen", "uHole", "uPer", "uShat", "uHand", "uArm", "uVoid", "uReach", "uWave"]) {
       this.u[k] = gl.getUniformLocation(prog, k);
     }
     const texture = () => {
@@ -255,6 +289,8 @@ export class EnergyOrb {
       return tex;
     };
     this.cutTex = texture();
+    // The Void blurs the person's outline by reading smaller copies of it.
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     this.tex = texture();
     this.resize();
     this.pos = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
@@ -294,7 +330,13 @@ export class EnergyOrb {
   }
 
   /** What is happening to the room itself, each from 0 to 1. */
-  setRoom(room: { dust: number; mirror: number; shatter: number; clones: number; time: number }) { this.room = room; }
+  setRoom(room: { dust: number; mirror: number; shatter: number; clones: number; time: number; void?: number }) { this.room = { void: 0, ...room }; }
+
+  /** The Void: hands that push the darkness out, and a wave rolling across the room. */
+  setVoid(reach: { at: Pt; size: number; strength: number }[], wave: { at: Pt; radius: number; strength: number } | null) {
+    this.reach = reach;
+    this.wave = wave;
+  }
 
   /** Chaos magic round these hands (right, left), or null. `arm` points from the palm to the wrist. */
   setChaos(hands: ({ at: Pt; arm: Pt; size: number } | null)[]) {
@@ -350,10 +392,11 @@ export class EnergyOrb {
       gl.bindTexture(gl.TEXTURE_2D, this.tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vid);
     }
-    if (this.cut && this.room.dust > 0) {
+    if (this.cut && (this.room.dust > 0 || this.room.void > 0)) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, this.cutTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, CUT_W, CUT_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.cut);
+      gl.generateMipmap(gl.TEXTURE_2D);
       gl.activeTexture(gl.TEXTURE0);
     }
     gl.uniform1i(u.uPer, 1);
@@ -377,6 +420,11 @@ export class EnergyOrb {
     gl.uniform4fv(u.uHand, this.chaos.flatMap((c) => [c.x * dpr, H - c.y * dpr, c.size * dpr, c.grow < 0.01 ? 0 : c.grow]));
     gl.uniform4fv(u.uArm, this.chaos.flatMap((c) => [c.arm.x, -c.arm.y, (c.slow.x - c.x) * dpr, (c.y - c.slow.y) * dpr]));
     gl.uniform1f(u.uClo, this.room.clones);
+    gl.uniform1f(u.uVoid, this.room.void);
+    const reach = [0, 1].flatMap((i) => { const r = this.reach[i]; return r ? [r.at.x * dpr, r.at.y * dpr, r.size * dpr, r.strength] : [0, 0, 1, 0]; });
+    gl.uniform4fv(u.uReach, reach);
+    const w = this.wave;
+    gl.uniform4f(u.uWave, (w?.at.x ?? 0) * dpr, (w?.at.y ?? 0) * dpr, (w?.radius ?? 0) * dpr, w?.strength ?? 0);
     gl.uniform1f(u.uTime, this.room.time);
     gl.uniform3fv(u.uCol, this.color as number[]);
     gl.uniform1i(u.uTex, 0);

@@ -9,7 +9,10 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
     <section className="hud help" role="dialog" aria-label="Hand sign cheat sheet">
       <header>
         <h2>Hand sign cheat sheet</h2>
-        <button ref={close} className="btn" onClick={onClose}>Close</button>
+        <div className="row">
+          <a className="btn link-btn" href="guide.html" target="_blank" rel="noopener">Guide with pictures</a>
+          <button ref={close} className="btn" onClick={onClose}>Close</button>
+        </div>
       </header>
       <div className="help-grid">
         {CHEAT_SHEET.map((s) => (

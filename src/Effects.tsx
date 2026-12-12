@@ -12,6 +12,7 @@ import { dist, fingertipCenter, handPose, handScale, palmCenter, toScreen, TwoHa
 import type { HandsFrame } from "./lib/hands";
 import { useMagic } from "./lib/magic";
 import { TenRings } from "./lib/shangChi";
+import { VoidPowers, WAVE_MS } from "./lib/void";
 import { Stage, type Show } from "./lib/stage";
 
 type Props = {
@@ -45,11 +46,12 @@ const COLORS = Object.keys(ORB_COLORS) as OrbColor[];
 type Action = "web" | "gauntlet" | "snap" | "portal" | "mirror" | "time" | "pulse" | "clones";
 const ACTIONS: [Action, string][] = [["portal", "Portal"], ["web", "Web"], ["gauntlet", "Infinity Gauntlet"], ["snap", "Snap"], ["mirror", "Mirror dimension"], ["time", "Rewind"], ["pulse", "Vibranium pulse"], ["clones", "Illusions"]];
 
-const HEROES: [Show, string][] = [["rings", "Shang-Chi: Ten Rings"]];
+const HEROES: [Show, string][] = [["void", "Void"], ["rings", "Shang-Chi: Ten Rings"]];
 
 const NAMES = { ...Object.fromEntries([...SPELLS, ...ACTIONS, ...HEROES]), rings: "Ten Rings", wave: "Shockwave" } as Record<Show, string>;
 const HINTS: Partial<Record<Show, string>> = {
   gauntlet: "Now snap your fingers", time: "Turn one open hand to rewind · Left fist to end",
+  void: "Open hands push the dark out · Sweep a hand for a wave · Left fist to end",
   rings: "Punch to throw · Open hand calls them back · Circle a fist · Fist to palm to take them off",
 };
 const REWIND_MS = 6000; // there and back, from the button
@@ -80,6 +82,7 @@ export function Effects({ latest, video }: Props) {
   const person = useRef<PersonCutter | null>(null);
   const past = useRef(new TimeBuffer());
   const tenRings = useRef(new TenRings());
+  const darkness = useRef(new VoidPowers());
   const lastFrame = useRef(performance.now());
   /** Decides what may play: one magic at a time. */
   const stage = useRef(new Stage());
@@ -152,6 +155,7 @@ export function Effects({ latest, video }: Props) {
       s.openPortal(from.at ?? { x: f.width / 2, y: f.height * 0.45 }, from.radius ?? size, from.way);
     } else if (show === "time" && !from.hand) rewindAt.current = now;
     else if (show === "rings") tenRings.current.reset();
+    else if (show === "void") { darkness.current.reset(); person.current?.begin(video.current, now); }
     announce(NAMES[show]);
   };
 
@@ -193,13 +197,14 @@ export function Effects({ latest, video }: Props) {
     } else if (burst && only === undefined && c.idle(now) && rightHand >= 0) start("wave", { hand: hands[rightHand].pts });
     // From the button, without a hand to lead it, time goes there and back once.
     if (going("time") && !c.time && now - rewindAt.current > REWIND_MS) st.finish(now);
-    const rings = tenRings.current, ringsOn = going("rings");
+    const rings = tenRings.current, ringsOn = going("rings"), dark = darkness.current;
+    if (going("void") && dark.update(signHands, now, dt)) spells.current?.ringAt(dark.wave!.at, dark.wave!.size * 3);
     if (ringsOn && rings.update(signHands, width, height, now, dt)) putAway();
     st.update(now, hands.length);
     if (st.show !== playing) setPlaying(st.show);
 
     const live = st.show && !st.leaving(now) && isSpell(st.show) ? st.show : null;
-    const spellColor: OrbColor = st.show === "rings" ? "azure" : colors[live ?? spell];
+    const spellColor: OrbColor = st.show === "rings" ? "azure" : st.show === "void" ? "violet" : colors[live ?? spell];
     if (thumbsUp && live) setColor(COLORS[(COLORS.indexOf(color) + 1) % COLORS.length]);
 
     const all = hands.map((h, i) => ({ pts: h.pts, pose: poses[i] }));
@@ -249,9 +254,10 @@ export function Effects({ latest, video }: Props) {
     o.setVideo(then && back > 0 ? then.frame : video.current, { ...cover, ox: cover.ox + jolt(), oy: cover.oy + jolt() });
     o.setHole(hole);
     const cutter = person.current;
-    if (st.show === "snap") cutter?.follow(video.current, now);
+    if (st.show === "snap" || st.show === "void") cutter?.follow(video.current, now);
     else cutter?.learn(video.current, now);
-    o.setCut(cutter?.ready ? cutter.data : null);
+    // With nobody found, the Void pours from a shape at the bottom middle instead.
+    o.setCut(cutter?.ready && !(st.show === "void" && !cutter.seesPerson) ? cutter.data : null);
     // The mirror dimension does not fade: it breaks.
     const shatter = st.exit("mirror", now);
     if (!shatter) mirrorAt.current = st.strength("mirror", now);
@@ -260,7 +266,11 @@ export function Effects({ latest, video }: Props) {
       mirror: shatter ? mirrorAt.current : st.strength("mirror", now), shatter,
       clones: st.strength("clones", now),
       time: st.strength("time", now),
+      void: st.strength("void", now),
     });
+    const voidOn = st.show === "void", wave = voidOn ? dark.wave : null, waveAge = wave ? (now - wave.born) / WAVE_MS : 0;
+    o.setVoid(voidOn ? [dark.reach.right, dark.reach.left] : [],
+      wave ? { at: wave.at, radius: Math.hypot(width, height) * (1 - (1 - waveAge) ** 2) * 0.9, strength: 1 - waveAge } : null);
     o.setChaos(live !== "chaos" ? [] : (["right", "left"] as const).map((side) => {
       const i = sides.indexOf(side), h = casting[i];
       if (!h || h.pose === "fist") return null;
@@ -295,7 +305,7 @@ export function Effects({ latest, video }: Props) {
       {playing && <div className="now-playing"><b>{NAMES[playing]}</b> · {HINTS[playing] ?? "Left fist to put it away"}</div>}
       <ToolsPanel title={<>EFFECTS<span className="keys"> · PRESS ? FOR ALL HAND SIGNS</span></>}>
         <p className="muted-text how-to">
-          Hold a sign until its ring fills. For a portal, hold up two fingers on both hands and swirl the right one. To rewind, join your wrists and turn your hands, then use one hand. 🤘 for webs, 🤘🤘 for chaos magic. Hold up a right fist for the Infinity Gauntlet, then snap your fingers. For Shang-Chi's Ten Rings, hold your fists together, then pull them apart. One magic plays at a time: put it away before the next.
+          Hold a sign until its ring fills. For a portal, hold up two fingers on both hands and swirl the right one. To rewind, join your wrists and turn your hands, then use one hand. 🤘 for webs, 🤘🤘 for chaos magic. Hold up a right fist for the Infinity Gauntlet, then snap your fingers. For the Void, press your palms together, then spread your arms wide. For Shang-Chi's Ten Rings, hold your fists together, then pull them apart. One magic plays at a time: put it away before the next.
         </p>
         <div className="row" role="group" aria-label="Spell">
           {SPELLS.map(([id, label]) => (

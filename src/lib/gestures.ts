@@ -138,11 +138,11 @@ export const palmCenter = (h: Hand): Pt => {
 export type Side = "left" | "right";
 
 /**
- * Which of the user's hands this is. MediaPipe labels hands as if the image were mirrored,
- * but it gets the raw camera image, so its labels are the other way round.
+ * Which of the user's hands this is. MediaPipe's labels match the user's own hands for the raw
+ * camera picture; `swap` is there for cameras that mirror the picture themselves.
  */
 export function userSide(label: string, swap = false): Side {
-  const right = label === "Left";
+  const right = label === "Right";
   return right !== swap ? "right" : "left";
 }
 

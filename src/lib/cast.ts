@@ -5,7 +5,7 @@ import { dist, handScale, palmCenter, pinchRatio, straightness, type Hand, type 
 import { SlingRing, TimeDial, TimeSeal, twoFingers, wristsJoined } from "./rituals";
 import { RingsSuitUp } from "./shangChi";
 
-export type CastName = "circle" | "lightning" | "orb" | "portal" | "mirror" | "web" | "chaos" | "shield" | "clones" | "pulse" | "gauntlet" | "snap" | "blast" | "time" | "rings";
+export type CastName = "circle" | "lightning" | "orb" | "portal" | "mirror" | "web" | "chaos" | "shield" | "clones" | "pulse" | "gauntlet" | "snap" | "blast" | "time" | "rings" | "void";
 export type Cast = { spell: CastName; at: Pt; hand: Hand; radius?: number };
 export type SignHand = { pts: Hand; shape: Hand; pose: Pose; side: Side };
 
@@ -220,7 +220,7 @@ export class CastDetector {
     return { spell: a.sign, at: a.sign === "snap" ? h.pts[12] : palmCenter(h.pts), hand: h.pts };
   }
 
-  /** Palms together, then pulled apart up and down, for the mirror dimension. */
+  /** Palms together, then pulled apart: up and down for the mirror dimension, sideways for the Void. */
   private parting(hands: SignHand[], now: number): Cast | null {
     if (hands.length < 2) {
       // Pressed together, the camera often sees one hand or none: keep the prayer alive for a while.
@@ -239,8 +239,11 @@ export class CastDetector {
     const ready = now - this.lastNear < PRAYER_MS;
     if (!ready) this.prayerSince = null;
     if (!ready || gap < 2.8 || a.pose !== "open" || b.pose !== "open") return null;
-    if (Math.abs(pa.y - pb.y) < Math.abs(pa.x - pb.x) * 1.5) return null;
-    return { spell: "mirror", at: middle(pa, pb), hand: a.pts };
+    const dx = Math.abs(pa.x - pb.x), dy = Math.abs(pa.y - pb.y);
+    if (dy > dx * 1.5) return { spell: "mirror", at: middle(pa, pb), hand: a.pts };
+    // Arms spread wide: further apart, so magic circles (palms up, apart) are not taken for it.
+    if (dx > dy * 1.4 && gap > 3.4) return { spell: "void", at: middle(pa, pb), hand: a.pts };
+    return null;
   }
 
   /** An open palm, held still and then pushed straight at the camera. */

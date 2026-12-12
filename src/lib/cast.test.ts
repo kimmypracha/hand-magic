@@ -144,8 +144,14 @@ describe("movements", () => {
     const pray = hold(6, ...pair(30, 0)), apart = hold(6, ...pair(5, 220));
     expect(play([...pray, ...apart])).toEqual(["mirror"]);
     expect(play([...pray, ...hold(60), ...apart])).toEqual(["mirror"]);
-    for (const [dx, dy] of [[180, 180], [200, 0]]) expect(play([...pray, ...hold(6, ...pair(dx, dy))])).toEqual([]);
+    for (const [dx, dy] of [[180, 180], [150, 0]]) expect(play([...pray, ...hold(6, ...pair(dx, dy))])).toEqual([]);
     expect(play(apart)).toEqual([]);
+  });
+
+  it("spreads praying hands wide sideways into the Void", () => {
+    const pair = (dx: number) => [open(500 + dx, { y: 500 }), open(500 - dx, { y: 500, side: "left" })];
+    expect(play([...hold(6, ...pair(30)), ...hold(6, ...pair(210))])).toEqual(["void"]);
+    expect(play(hold(30, ...pair(210)))).not.toContain("void"); // never together first
   });
 
   it("blasts when a still palm is pushed at the camera, not when it waves or drifts closer", () => {

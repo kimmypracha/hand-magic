@@ -49,6 +49,7 @@ export const CHEAT_SHEET: Section[] = [
       { icon: "✌️✌️◯", sign: "Two fingers up on both hands, then swirl the right one", does: "A portal of fire, like with a sling ring. Keep the left hand still and go round once or twice" },
       { icon: "👐↻", sign: "Wrists together, hands open like a flower, then turn them", does: "The green time circle. Then use one open hand: turn it like a dial to rewind up to 12 seconds, and turn it back to return" },
       { icon: "🙏↕", sign: "One palm above the other, pull apart", does: "Mirror dimension. It shatters when it ends" },
+      { icon: "🙏↔", sign: "Palms together, then spread your arms wide", does: "The Void: darkness pours out of you. Open hands push it further, a fast sweep sends a wave of shadow" },
       { icon: "✊", sign: "Right fist held up for a second", does: "Infinity Gauntlet. A left fist takes it off" },
       { icon: "🫰", sign: "Snap, with the gauntlet on", does: "You turn to dust, then come back. Press thumb on middle fingertip until it says Snap!, then snap" },
       { icon: "🖐➜", sign: "Hold one palm still, then push it at the camera", does: "Repulsor blast. Push again to fire again" },

@@ -28,10 +28,10 @@ describe("hand signs", () => {
     expect(s.update("fist", 380)).toBe("fist");
   });
 
-  it("flips MediaPipe's mirrored labels, and can be swapped", () => {
-    expect(userSide("Left")).toBe("right");
-    expect(userSide("Right")).toBe("left");
-    expect(userSide("Left", true)).toBe("left");
+  it("takes MediaPipe's labels as they are, and can be swapped", () => {
+    expect(userSide("Right")).toBe("right");
+    expect(userSide("Left")).toBe("left");
+    expect(userSide("Right", true)).toBe("left");
   });
 
   it("fires once per hold", () => {

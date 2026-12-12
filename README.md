@@ -18,7 +18,7 @@ npm run dev
 ```
 
 Open the address it prints (http://localhost:5173), click **Turn on camera** and allow camera access.
-Press **?** or **Hand signs** for every sign. Works best in Chrome or Safari, in good light, with both hands in view. On a phone, prop it up
+Press **?** or **Hand signs** for a quick list, or open the [guide with pictures](https://kimmypracha.github.io/hand-magic/guide.html) (`guide.html`). Works best in Chrome or Safari, in good light, with both hands in view. On a phone, prop it up
 an arm's length away; the menu opens from **Show menu** at the bottom.
 
 ## A few to try
@@ -32,6 +32,9 @@ an arm's length away; the menu opens from **Show menu** at the bottom.
 | Both palms up, apart | Magic circles that tilt with your hands |
 | One palm above the other, pull apart | Mirror dimension |
 | Left fist | Put the magic away |
+
+**The Void:** press your palms together, then spread your arms wide sideways. Darkness pours out of you;
+open hands push it further and a fast sweep sends a wave of shadow.
 
 **Shang-Chi's Ten Rings:** hold your fists together, then pull them apart, and five rings slide onto each
 forearm. Punch (across the screen or at the camera) to throw one, open that hand to call them back,

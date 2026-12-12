@@ -28,6 +28,7 @@ export default function App() {
         <span className="brand">HAND MAGIC</span>
         <div className="right">
           {started && <span className={`muted-text camera-${tracking.status}`}>Camera: {camera}</span>}
+          <a className="btn link-btn" href="guide.html" target="_blank" rel="noopener">Guide</a>
           <button className={`btn ${help ? "on" : ""}`} aria-expanded={help} onClick={() => setHelp((h) => !h)}>Hand signs</button>
         </div>
       </header>
@@ -42,7 +43,7 @@ export default function App() {
           <p className="muted-text">Works best in Chrome or Safari, with good light and both hands in view. On a phone, prop it up an arm's length away.</p>
           <div className="row">
             <button className="btn primary" onClick={() => setStarted(true)}>Turn on camera</button>
-            <button className="btn" onClick={() => setHelp(true)}>See the hand signs</button>
+            <a className="btn link-btn" href="guide.html">See every power</a>
           </div>
         </section>
       )}
