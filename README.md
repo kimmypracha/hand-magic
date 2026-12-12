@@ -8,7 +8,9 @@ Your hands are tracked inside the browser tab. The video is never uploaded anywh
 
 ## Play
 
-You need [Node 20+](https://nodejs.org).
+**Online:** https://kimmypracha.github.io/hand-magic/
+
+**On your own computer:** you need [Node 20+](https://nodejs.org).
 
 ```bash
 npm install
@@ -35,8 +37,8 @@ The buttons on the left start every effect without hand signs.
 
 ## Share it online
 
-`npm run build` makes a static site in `dist/`. It uses relative paths, so it works from any host,
-including GitHub Pages. Camera access needs **https** (or localhost), which GitHub Pages, Netlify and
+`npm run deploy` builds the site and publishes it to the `gh-pages` branch, which GitHub Pages serves.
+Or `npm run build` makes a static site in `dist/`. It uses relative paths, so it works from any host. Camera access needs **https** (or localhost), which GitHub Pages, Netlify and
 Vercel all give you.
 
 ## How it works
